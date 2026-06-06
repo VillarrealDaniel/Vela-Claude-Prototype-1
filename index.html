@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steady — Teacher Stress Triage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app-shell">
+
+  <nav class="progress-nav" id="progressNav" aria-label="Step progress">
+    <span class="dot" data-step="0"></span>
+    <span class="dot" data-step="1"></span>
+    <span class="dot" data-step="2"></span>
+    <span class="dot" data-step="3"></span>
+  </nav>
+
+  <!-- ============================================================
+       SCREEN 0 — STRESS PIP SELECTION
+       After pip is selected, a context-appropriate message and CTA
+       appears. Stress 4–5 also shows the trigger chip selector.
+       Stress 1–2 and 3 go straight to CTA.
+       ============================================================ -->
+  <section class="screen active" id="screen-0" aria-label="Stress check-in">
+    <div class="screen-content">
+      <div class="eyebrow">Right now</div>
+      <h1 class="screen-title">How are you<br><em>actually</em> doing?</h1>
+
+      <div class="stress-block">
+        <div class="stress-labels">
+          <span>Calm</span>
+          <span>Overwhelmed</span>
+        </div>
+        <div class="stress-track">
+          <button class="stress-pip" data-level="1" aria-label="Stress level 1">1</button>
+          <button class="stress-pip" data-level="2" aria-label="Stress level 2">2</button>
+          <button class="stress-pip" data-level="3" aria-label="Stress level 3">3</button>
+          <button class="stress-pip" data-level="4" aria-label="Stress level 4">4</button>
+          <button class="stress-pip" data-level="5" aria-label="Stress level 5">5</button>
+        </div>
+      </div>
+
+      <!-- Post-pip context block — populated by JS based on stress level -->
+      <div id="postPipBlock" style="display:none;">
+
+        <!-- Affirming message — text set by JS -->
+        <div class="pip-message" id="pipMessage"></div>
+
+        <!-- Trigger chips — only shown for stress 4–5 -->
+        <div id="triggerBlock" style="display:none;">
+          <p class="trigger-label">What set it off?</p>
+          <div class="trigger-grid">
+            <button class="trigger-chip" data-trigger="classroom-behavior">
+              <span class="chip-icon">🏫</span>Classroom behavior
+            </button>
+            <button class="trigger-chip" data-trigger="parent-communication">
+              <span class="chip-icon">📧</span>Parent communication
+            </button>
+            <button class="trigger-chip" data-trigger="admin-interaction">
+              <span class="chip-icon">📋</span>Admin interaction
+            </button>
+            <button class="trigger-chip" data-trigger="workload">
+              <span class="chip-icon">📚</span>Workload
+            </button>
+            <button class="trigger-chip" data-trigger="colleague-conflict">
+              <span class="chip-icon">🤝</span>Colleague tension
+            </button>
+            <button class="trigger-chip" data-trigger="self-doubt">
+              <span class="chip-icon">💭</span>Self-doubt
+            </button>
+          </div>
+        </div>
+
+        <!-- CTA — always appears for 1–2 and 3 immediately,
+             appears for 4–5 only after a trigger chip is selected -->
+        <div class="cta-block" id="ctaBlock0" style="display:none;">
+          <button class="btn-primary" onclick="goTo(1)" id="ctaBtn0">
+            <span id="ctaBtnLabel">Let's work through it</span>
+            <span class="btn-arrow">→</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SCREEN 1 — STRATEGY SELECTION
+       Cards are built by JS based on stressTier.
+       No gate question here — it moved to screen 3.
+       ============================================================ -->
+  <section class="screen" id="screen-1" aria-label="Choose a strategy">
+    <div class="screen-content">
+      <div class="eyebrow" id="strategyEyebrow">Step one</div>
+      <h1 class="screen-title" id="strategyTitle">Pick what feels<br><em>right for now.</em></h1>
+      <p class="screen-sub" id="strategySub">Choose one to start.</p>
+      <div class="strategy-stack" id="strategyStack">
+        <!-- Cards injected by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SCREEN 2 — STRATEGY GUIDE
+       Guide panels shown/hidden by JS based on chosen strategy.
+       ============================================================ -->
+  <section class="screen" id="screen-2" aria-label="Strategy guide">
+    <div class="screen-content strategy-guide-content">
+
+      <!-- Box Breathing -->
+      <div class="guide-panel" id="guide-breathing" style="display:none;">
+        <div class="eyebrow">Box breathing</div>
+        <h1 class="screen-title">Follow the<br><em>box.</em></h1>
+        <div class="box-breath-visual" aria-live="polite">
+          <div class="breath-box">
+            <div class="breath-indicator" id="breathDot"></div>
+          </div>
+          <div class="breath-instruction" id="breathInstruction">Press start when ready</div>
+          <div class="breath-count" id="breathCount"></div>
+        </div>
+        <button class="btn-secondary" id="startBreath" onclick="startBoxBreath()">Start</button>
+        <button class="btn-ghost" id="skipBreath" onclick="goTo(3)" style="display:none;">I'm ready — skip ahead</button>
+      </div>
+
+      <!-- Tapping -->
+      <div class="guide-panel" id="guide-tapping" style="display:none;">
+        <div class="eyebrow">Tapping</div>
+        <h1 class="screen-title">Tap through<br><em>the feeling.</em></h1>
+        <p class="screen-sub">Tap each point 5–7 times while saying the phrase out loud or in your head.</p>
+        <div class="tapping-steps" id="tappingSteps"></div>
+        <button class="btn-primary" id="tappingNext" onclick="nextTappingStep()">
+          Start <span class="btn-arrow">→</span>
+        </button>
+      </div>
+
+      <!-- Grounding -->
+      <div class="guide-panel" id="guide-grounding" style="display:none;">
+        <div class="eyebrow">5-4-3-2-1 Grounding</div>
+        <h1 class="screen-title">Come back<br>to <em>this room.</em></h1>
+        <div class="grounding-steps" id="groundingSteps"></div>
+        <button class="btn-primary" id="groundingNext" onclick="nextGroundingStep()">
+          Start <span class="btn-arrow">→</span>
+        </button>
+      </div>
+
+      <!-- Physiological Sigh -->
+      <div class="guide-panel" id="guide-phys-sigh" style="display:none;">
+        <div class="eyebrow">Physiological sigh</div>
+        <h1 class="screen-title">Two breaths in.<br><em>One long out.</em></h1>
+        <p class="screen-sub">The fastest known way to lower your heart rate. Thirty seconds.</p>
+        <div class="sigh-steps" id="sighSteps"></div>
+        <button class="btn-primary" id="sighNext" onclick="nextSighStep()">
+          Start <span class="btn-arrow">→</span>
+        </button>
+      </div>
+
+      <!-- Check In & Celebrate (stress 1–2) -->
+      <div class="guide-panel" id="guide-check-in-celebrate" style="display:none;">
+        <div class="eyebrow">Check In &amp; Celebrate</div>
+        <h1 class="screen-title">Notice what<br><em>you're feeling.</em></h1>
+        <div class="name-reset-steps">
+          <div class="nr-step" id="cic-step-1">
+            <div class="nr-step-num">1</div>
+            <div class="nr-step-body">
+              <p class="nr-prompt">Right now I feel…</p>
+              <div class="emotion-chips">
+                <button class="emotion-chip" onclick="selectEmotion(this,'light')">content</button>
+                <button class="emotion-chip" onclick="selectEmotion(this,'light')">tired</button>
+                <button class="emotion-chip" onclick="selectEmotion(this,'light')">curious</button>
+                <button class="emotion-chip" onclick="selectEmotion(this,'light')">relieved</button>
+                <button class="emotion-chip" onclick="selectEmotion(this,'light')">uncertain</button>
+                <button class="emotion-chip" onclick="selectEmotion(this,'light')">hopeful</button>
+              </div>
+            </div>
+          </div>
+          <div class="nr-step" id="cic-step-2" style="display:none;">
+            <div class="nr-step-num">2</div>
+            <div class="nr-step-body">
+              <p class="nr-prompt">And right now, I can also see that…</p>
+              <blockquote class="reset-sentence" id="resetSentenceLight"></blockquote>
+              <button class="btn-primary" onclick="goTo(3)">That feels right <span class="btn-arrow">→</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Micro Win Log (stress 1–2 and 3-okay) -->
+      <div class="guide-panel" id="guide-micro-win" style="display:none;">
+        <div class="eyebrow">Micro Win Log</div>
+        <h1 class="screen-title">One thing<br><em>that went well.</em></h1>
+        <p class="screen-sub">Not the whole day. Just one moment — big or small.</p>
+        <div class="micro-win-block">
+          <textarea class="win-input" id="winInput" placeholder="A student finally got something today. A conversation went better than expected. I made it through a hard period." rows="4" maxlength="300"></textarea>
+          <div class="win-char-count"><span id="winCharCount">0</span> / 300</div>
+        </div>
+        <div class="win-affirmation" id="winAffirmation" style="display:none;">
+          <blockquote class="reset-sentence" id="winAffirmText"></blockquote>
+        </div>
+        <button class="btn-primary" id="winLogBtn" onclick="logWin()">
+          Log it <span class="btn-arrow">→</span>
+        </button>
+      </div>
+
+      <!-- Guided Reflection (stress 1–2) -->
+      <div class="guide-panel" id="guide-reflection" style="display:none;">
+        <div class="eyebrow">Guided Reflection</div>
+        <h1 class="screen-title">One question<br><em>to sit with.</em></h1>
+        <div class="reflection-block">
+          <blockquote class="reflection-question" id="reflectionQuestion"></blockquote>
+          <textarea class="win-input" id="reflectionInput" placeholder="There's no right answer. Just what's actually true for you right now." rows="4" maxlength="400"></textarea>
+        </div>
+        <button class="btn-primary" onclick="goTo(3)">
+          Done reflecting <span class="btn-arrow">→</span>
+        </button>
+      </div>
+
+      <!-- Curiosity Prompt (stress 3-okay) -->
+      <div class="guide-panel" id="guide-curiosity" style="display:none;">
+        <div class="eyebrow">Curiosity Prompt</div>
+        <h1 class="screen-title">Look a little<br><em>closer.</em></h1>
+        <div class="reflection-block">
+          <blockquote class="reflection-question" id="curiosityQuestion"></blockquote>
+          <p class="nr-note" style="margin-top:1rem;">Sit with this for a moment. You don't have to answer it today.</p>
+        </div>
+        <button class="btn-primary" onclick="goTo(3)" style="margin-top:1.5rem;">
+          I've sat with it <span class="btn-arrow">→</span>
+        </button>
+      </div>
+
+      <!-- Short Walk (stress 3-okay) -->
+      <div class="guide-panel" id="guide-short-walk" style="display:none;">
+        <div class="eyebrow">Short Walk</div>
+        <h1 class="screen-title">Change your<br><em>environment.</em></h1>
+        <p class="screen-sub">60 seconds is enough. You don't need to go far.</p>
+        <div class="walk-steps">
+          <div class="walk-countdown" id="walkCountdown">60</div>
+          <div class="walk-label" id="walkLabel">Press start and walk somewhere — anywhere.</div>
+        </div>
+        <button class="btn-secondary" id="startWalk" onclick="startWalkTimer()">Start</button>
+        <button class="btn-ghost" id="skipWalk" onclick="goTo(3)" style="display:none;">Done walking</button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SCREEN 3 — REINFORCEMENT / NEXT STEP
+       Content varies by tier:
+       1–2: affirm + maintenance
+       3 (okay): gate question — are you really okay?
+       3 (off): trigger selector → guidance
+       4–5: trigger-specific guidance (trigger already set on screen 0)
+       ============================================================ -->
+  <section class="screen" id="screen-3" aria-label="Reinforcement">
+    <div class="screen-content">
+
+      <!-- 1–2: Affirmation + maintenance -->
+      <div id="s3-low" style="display:none;">
+        <div class="eyebrow">You're doing well</div>
+        <h1 class="screen-title">Let's keep it<br><em>that way.</em></h1>
+        <div class="next-step-card">
+          <p class="next-step-text" id="s3LowText"></p>
+        </div>
+        <div class="maintenance-tips" id="maintenanceTips"></div>
+      </div>
+
+      <!-- 3 (okay): Gate question -->
+      <div id="s3-neutral-okay" style="display:none;">
+        <div class="eyebrow">One more check</div>
+        <h1 class="screen-title">Neutral — but<br><em>which kind?</em></h1>
+        <p class="screen-sub">Sometimes neutral means fine. Sometimes it means something quiet is off.</p>
+        <div class="gate-choices">
+          <button class="gate-btn" onclick="resolveNeutralGate('okay')">
+            <span class="gate-icon">◯</span>
+            <div>
+              <div class="gate-label">I'm genuinely okay</div>
+              <div class="gate-sub">Nothing specific — just checked in</div>
+            </div>
+          </button>
+          <button class="gate-btn" onclick="resolveNeutralGate('off')">
+            <span class="gate-icon">◈</span>
+            <div>
+              <div class="gate-label">Something feels off</div>
+              <div class="gate-sub">Not sure what yet</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3 (okay) resolved — affirm -->
+      <div id="s3-neutral-confirmed" style="display:none;">
+        <div class="eyebrow">Good to know</div>
+        <h1 class="screen-title">That's a real<br><em>win today.</em></h1>
+        <div class="next-step-card">
+          <p class="next-step-text">Genuinely okay is not the same as autopilot. You checked in, you reflected, and you're steady. That's what maintenance looks like. Come back tomorrow and do it again.</p>
+        </div>
+      </div>
+
+      <!-- 3 (off) or resolved from gate: trigger selector → guidance -->
+      <div id="s3-trigger-select" style="display:none;">
+        <div class="eyebrow">Now let's look at it</div>
+        <h1 class="screen-title">What's<br><em>underneath it?</em></h1>
+        <p class="trigger-label">What's on your mind?</p>
+        <div class="trigger-grid" id="s3TriggerGrid">
+          <button class="trigger-chip" data-trigger="classroom-behavior" onclick="selectS3Trigger(this)">
+            <span class="chip-icon">🏫</span>Classroom behavior
+          </button>
+          <button class="trigger-chip" data-trigger="parent-communication" onclick="selectS3Trigger(this)">
+            <span class="chip-icon">📧</span>Parent communication
+          </button>
+          <button class="trigger-chip" data-trigger="admin-interaction" onclick="selectS3Trigger(this)">
+            <span class="chip-icon">📋</span>Admin interaction
+          </button>
+          <button class="trigger-chip" data-trigger="workload" onclick="selectS3Trigger(this)">
+            <span class="chip-icon">📚</span>Workload
+          </button>
+          <button class="trigger-chip" data-trigger="colleague-conflict" onclick="selectS3Trigger(this)">
+            <span class="chip-icon">🤝</span>Colleague tension
+          </button>
+          <button class="trigger-chip" data-trigger="self-doubt" onclick="selectS3Trigger(this)">
+            <span class="chip-icon">💭</span>Self-doubt
+          </button>
+        </div>
+      </div>
+
+      <!-- Trigger guidance — shown after trigger selected on screen 3 OR for 4–5 on arrival -->
+      <div id="s3-guidance" style="display:none;">
+        <div class="eyebrow">Next step</div>
+        <h1 class="screen-title">Now let's look at<br><em>what happened.</em></h1>
+        <div class="next-step-card">
+          <div class="next-step-icon" id="nextStepIcon">◎</div>
+          <p class="next-step-text" id="nextStepText"></p>
+        </div>
+        <div class="branch-hint" id="classroomBranch" style="display:none;">
+          <p class="branch-label">Classroom behavior is your trigger</p>
+          <p class="branch-sub">In v1, this opens a full behavior intervention guide. For now — one question to sit with:</p>
+          <blockquote class="branch-question" id="branchQuestion"></blockquote>
+        </div>
+        <div class="action-row">
+          <button class="btn-save" onclick="showSaved(this)">
+            <span class="save-icon">↓</span> Save this for later
+          </button>
+        </div>
+      </div>
+
+      <!-- Continue to done — shown when screen 3 is ready to close -->
+      <div id="s3-continue" style="display:none;">
+        <button class="btn-primary" onclick="goTo(4)" style="margin-top:1.5rem;">
+          I'm good for now <span class="btn-arrow">→</span>
+        </button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SCREEN 4 — DONE
+       ============================================================ -->
+  <section class="screen" id="screen-4" aria-label="Session complete">
+    <div class="screen-content done-screen">
+      <div class="done-mark">✓</div>
+      <h1 class="screen-title">You handled it.<br><em>That counts.</em></h1>
+      <p class="done-body" id="doneBody"></p>
+      <div class="done-stat">
+        <span class="stat-label">Time spent</span>
+        <span class="stat-value" id="doneTime">~3 min</span>
+      </div>
+      <button class="btn-ghost-dark" onclick="resetApp()">Start over</button>
+      <p class="prototype-note">Prototype demo · Sample data only</p>
+    </div>
+  </section>
+
+</div>
+<script src="script.js"></script>
+</body>
+</html>
